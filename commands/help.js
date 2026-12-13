@@ -1,4 +1,5 @@
 const { EmbedBuilder } = require('discord.js');
+const db = require('../database');
 const config = require('../config');
 
 module.exports = {
@@ -9,25 +10,39 @@ module.exports = {
     contexts: [0, 1, 2],
   },
   async execute(interaction) {
+    const prefix = interaction.inGuild()
+      ? db.getGuildPrefix(interaction.guild.id)
+      : config.prefix;
+
     const embed = new EmbedBuilder()
-      .setColor(0x5865F2)
+      .setColor(0x5865f2)
       .setTitle('🦅 Zebry White — Aide')
-      .setDescription(`Préfixe : \`${config.prefix}\` — Mention pour rappel rapide.`)
+      .setDescription(
+        `Préfixe actuel : \`${prefix}\` (configurable par serveur via \`/setprefix\`).`
+      )
       .addFields(
-        { name: '💬 Préfixe', value: [
-          `\`${config.prefix}suggest <message>\` — Proposer une idée`,
-          `\`${config.prefix}help\` — Cette aide`,
-        ].join('\n') },
-        { name: '⚙️ Slash', value: [
-          '`/mybots` — Vos bots enregistrés',
-          '`/changelog` — Dernières mises à jour',
-          '`/price` — Calculateur de prix',
-          '`/buybot` — Enregistrer un bot',
-          '`/renewbot` — Renouveler un bot',
-          '`/changetoken` — Modifier un token',
-          '`/recup <code>` — Récupérer un bot',
-          '`/zebry` — Serveur de support',
-        ].join('\n') },
+        {
+          name: '💬 Préfixe',
+          value: [
+            `\`${prefix}suggest <message>\` — Proposer une idée`,
+            `\`${prefix}help\` — Cette aide`,
+            '`/setprefix <nouveau>` — Changer le préfixe *(admin)*',
+          ].join('\n'),
+        },
+        {
+          name: '⚙️ Slash',
+          value: [
+            '`/help` — Cette aide',
+            '`/mybots` — Vos bots enregistrés',
+            '`/changelog` — Dernières mises à jour',
+            '`/price` — Calculateur de prix',
+            '`/buybot` — Enregistrer un bot',
+            '`/renewbot` — Renouveler un bot',
+            '`/changetoken` — Modifier un token',
+            '`/recup <code>` — Récupérer un bot',
+            '`/zebry` — Serveur de support',
+          ].join('\n'),
+        }
       )
       .setFooter({ text: `Zebry White • ${config.status.text}` })
       .setTimestamp();
