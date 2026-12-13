@@ -8,7 +8,7 @@ module.exports = {
   async execute(interaction) {
     await interaction.reply({
       content: '💰 **Calculateur de prix** :\n\nSimulation : 5€ / mois par bot.',
-      ephemeral: true
+      ephemeral: true,
     });
   },
 };
