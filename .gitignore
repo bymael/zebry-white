@@ -1,0 +1,7 @@
+node_modules/
+.env
+zebry.db
+zebry.db-shm
+zebry.db-wal
+*.log
+.DS_Store
