@@ -1,6 +1,12 @@
 require('dotenv').config();
 
-const required = ['DISCORD_TOKEN', 'CLIENT_ID', 'CHANNEL_COMMANDS_ID', 'CHANNEL_PENDING_ID', 'CHANNEL_VALIDATED_ID'];
+const required = [
+  'DISCORD_TOKEN',
+  'CLIENT_ID',
+  'CHANNEL_COMMANDS_ID',
+  'CHANNEL_PENDING_ID',
+  'CHANNEL_VALIDATED_ID',
+];
 for (const key of required) {
   if (!process.env[key]) {
     console.error(`❌ Variable d'environnement manquante : ${key}`);
@@ -11,7 +17,7 @@ for (const key of required) {
 module.exports = {
   token: process.env.DISCORD_TOKEN,
   clientId: process.env.CLIENT_ID,
-  prefix: process.env.PREFIX || '+',
+  prefix: process.env.PREFIX || '+', // fallback si aucun préfixe en DB
   streamUrl: process.env.STREAM_URL || 'https://twitch.tv/zebry',
   status: { text: 'Zebry Dev 1.0', type: 'Streaming' },
   channels: {
