@@ -4,21 +4,20 @@ const {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } = require('discord.js');
-const config = require('../config');
 
 module.exports = {
   data: {
     name: 'help',
-    description: 'Affiche le menu d\'aide de Zebry White',
+    description: "Affiche le menu d'aide de Zebry White",
     integration_types: [0, 1],
     contexts: [0, 1, 2],
   },
   async execute(interaction) {
-    // 1. Création de l'embed (style de l'image)
+    // 1. Création de l'embed rouge (style de l'image)
     const embed = new EmbedBuilder()
       .setColor('#ED4245') // Rouge Discord
-      .setTitle('Sur quoi avez vous besoin d\'aide ?')
-      .setDescription('**🦅 Zebry White**'); // Remplace l'icône "Crow Bots"
+      .setTitle("Sur quoi avez vous besoin d'aide ?")
+      .setDescription('**🦅 Zebry White**');
 
     // 2. Création du menu déroulant
     const selectMenu = new StringSelectMenuBuilder()
@@ -44,7 +43,7 @@ module.exports = {
 
     const row = new ActionRowBuilder().addComponents(selectMenu);
 
-    // 3. Envoi du message (éphémère pour ne pas spammer)
+    // 3. Envoi du message (éphémère)
     await interaction.reply({
       embeds: [embed],
       components: [row],
