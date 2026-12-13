@@ -14,10 +14,10 @@ module.exports = {
     ],
   },
   async execute(interaction) {
-    const code = interaction.options.getString('code');
+    const code = interaction.options.getString('code').trim();
     await interaction.reply({
       content: `🔍 Recherche du bot avec le code \`${code}\`... (Simulation)`,
-      ephemeral: true
+      ephemeral: true,
     });
   },
 };
