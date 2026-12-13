@@ -45,6 +45,37 @@ db.exec(`
     PRIMARY KEY (suggestion_id, user_id),
     FOREIGN KEY (suggestion_id) REFERENCES suggestions(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `);
 
+/* ─── Helpers settings ─── */
+function getSetting(key, fallback = null) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+  return row ? row.value : fallback;
+}
+
+function setSetting(key, value) {
+  db.prepare(`
+    INSERT INTO settings (key, value) VALUES (?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `).run(key, value);
+}
+
+/* ─── Helpers préfixe par serveur ─── */
+function getGuildPrefix(guildId, fallback = process.env.PREFIX || '+') {
+  return getSetting(`prefix:${guildId}`, fallback);
+}
+
+function setGuildPrefix(guildId, value) {
+  setSetting(`prefix:${guildId}`, value);
+}
+
 module.exports = db;
+module.exports.getSetting = getSetting;
+module.exports.setSetting = setSetting;
+module.exports.getGuildPrefix = getGuildPrefix;
+module.exports.setGuildPrefix = setGuildPrefix;
