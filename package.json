@@ -1,13 +1,16 @@
 {
   "name": "zebry-white",
   "version": "1.0.0",
-  "description": "Bot de gestion de bots Discord - Zebry White",
+  "description": "Bot Discord de gestion centralisée — Zebry White",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "dependencies": {
-    "discord.js": "^14.14.1",
-    "dotenv": "^16.3.1"
-  }
+    "better-sqlite3": "^11.3.0",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  },
+  "engines": { "node": ">=18" }
 }
