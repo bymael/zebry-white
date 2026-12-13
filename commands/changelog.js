@@ -7,8 +7,9 @@ module.exports = {
   },
   async execute(interaction) {
     await interaction.reply({
-      content: '📜 **Changelog de Zebry White** :\n\n• Version 1.0.0 : Lancement du bot.\n• Prochainement : Ajout de /buybot et /renewbot.',
-      ephemeral: true
+      content:
+        '📜 **Changelog de Zebry White** :\n\n• v1.1.0 : Ajout de `/setprefix` (préfixe par serveur).\n• v1.0.0 : Lancement du bot.',
+      ephemeral: true,
     });
   },
 };
