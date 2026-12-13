@@ -1,5 +1,12 @@
-const { Client, GatewayIntentBits, Collection, ActivityType, Events } = require('discord.js');
+const {
+  Client,
+  GatewayIntentBits,
+  Collection,
+  ActivityType,
+  Events,
+} = require('discord.js');
 const config = require('./config');
+const db = require('./database');
 const { loadCommands, registerCommands } = require('./handlers/commandHandler');
 const {
   handleSuggestion,
@@ -26,7 +33,9 @@ client.commands = new Collection();
 client.once(Events.ClientReady, (c) => {
   console.log(`✅ Zebry White en ligne : ${c.user.tag}`);
   c.user.setPresence({
-    activities: [{ name: config.status.text, type: ActivityType.Streaming, url: config.streamUrl }],
+    activities: [
+      { name: config.status.text, type: ActivityType.Streaming, url: config.streamUrl },
+    ],
     status: 'online',
   });
 });
@@ -35,28 +44,36 @@ client.once(Events.ClientReady, (c) => {
 client.on(Events.MessageCreate, async (message) => {
   if (message.author.bot || !message.guild) return;
 
+  // Préfixe DU SERVEUR (fallback .env)
+  const prefix = db.getGuildPrefix(message.guild.id);
+
   // 1) Réponse au ping
   if (message.mentions.has(client.user) && message.content.trim().length <= 30) {
-    return message.reply({
-      content: `👋 Mon préfixe est \`${config.prefix}\`. Tapez \`${config.prefix}help\` pour voir les commandes disponibles.`,
-    }).catch(() => {});
+    return message
+      .reply({
+        content: `👋 Mon préfixe actuel sur ce serveur est \`${prefix}\`. Tapez \`${prefix}help\` pour l'aide.`,
+      })
+      .catch(() => {});
   }
 
-  // 2) Commande préfixe +help
-  if (message.content.trim() === `${config.prefix}help`) {
-    return message.reply({
-      content: [
-        `**Commandes disponibles** (préfixe \`${config.prefix}\`) :`,
-        `• \`${config.prefix}suggest <message>\` — Proposer une idée`,
-        `• \`${config.prefix}help\` — Afficher ce message`,
-        '',
-        `**Commandes slash** : \`/mybots\`, \`/changelog\`, \`/price\`, \`/buybot\`, \`/renewbot\`, \`/changetoken\`, \`/recup\`, \`/zebry\``,
-      ].join('\n'),
-    }).catch(() => {});
+  // 2) +help
+  if (message.content.trim() === `${prefix}help`) {
+    return message
+      .reply({
+        content: [
+          `**Commandes (préfixe \`${prefix}\`)**`,
+          `• \`${prefix}suggest <message>\` — Proposer une idée`,
+          `• \`${prefix}help\` — Cette aide`,
+          `• \`/setprefix <nouveau>\` — Changer le préfixe *(admin)*`,
+          '',
+          `**Slash** : \`/mybots\`, \`/changelog\`, \`/price\`, \`/buybot\`, \`/renewbot\`, \`/changetoken\`, \`/recup\`, \`/zebry\``,
+        ].join('\n'),
+      })
+      .catch(() => {});
   }
 
-  // 3) Commande préfixe +suggest
-  if (message.content.startsWith(`${config.prefix}suggest `)) {
+  // 3) +suggest
+  if (message.content.startsWith(`${prefix}suggest `)) {
     return handleSuggestion(message);
   }
 });
@@ -79,8 +96,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
   } catch (err) {
     console.error('[InteractionCreate]', err);
     const reply = { content: '❌ Une erreur interne est survenue.', ephemeral: true };
-    if (interaction.replied || interaction.deferred) interaction.followUp(reply).catch(() => {});
-    else interaction.reply(reply).catch(() => {});
+    if (interaction.replied || interaction.deferred) {
+      interaction.followUp(reply).catch(() => {});
+    } else {
+      interaction.reply(reply).catch(() => {});
+    }
   }
 });
 
