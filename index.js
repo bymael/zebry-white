@@ -1,54 +1,89 @@
-require('dotenv').config();
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
-const fs = require('fs');
-const path = require('path');
+const { Client, GatewayIntentBits, Collection, ActivityType, Events } = require('discord.js');
+const config = require('./config');
+const { loadCommands, registerCommands } = require('./handlers/commandHandler');
+const {
+  handleSuggestion,
+  handleSuggestionButton,
+  handleSuggestionVote,
+} = require('./features/suggestions');
 
-// Création du client
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
+});
+
 client.commands = new Collection();
 
-// Chargement des commandes depuis le dossier /commands
-const commandFiles = fs.readdirSync(path.join(__dirname, 'commands')).filter(file => file.endsWith('.js'));
-const commandsData = [];
-
-for (const file of commandFiles) {
-  const command = require(`./commands/${file}`);
-  client.commands.set(command.data.name, command);
-  commandsData.push(command.data);
-}
-
-// Enregistrement des commandes auprès de Discord
-const { REST, Routes } = require('discord.js');
-const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
-
 (async () => {
-  try {
-    console.log('🔄 Enregistrement des commandes slash pour Zebry White...');
-    await rest.put(Routes.applicationCommands(process.env.CLIENT_ID), { body: commandsData });
-    console.log('✅ Commandes enregistrées avec succès !');
-  } catch (error) {
-    console.error('❌ Erreur lors de l\'enregistrement :', error);
-  }
+  await loadCommands(client);
+  await registerCommands();
+  await client.login(config.token);
 })();
 
-// Gestion des interactions
-client.on('interactionCreate', async interaction => {
-  if (!interaction.isChatInputCommand()) return;
+client.once(Events.ClientReady, (c) => {
+  console.log(`✅ Zebry White en ligne : ${c.user.tag}`);
+  c.user.setPresence({
+    activities: [{ name: config.status.text, type: ActivityType.Streaming, url: config.streamUrl }],
+    status: 'online',
+  });
+});
 
-  const command = client.commands.get(interaction.commandName);
-  if (!command) return;
+/* ─────────── Messages : ping, préfixe, suggestions ─────────── */
+client.on(Events.MessageCreate, async (message) => {
+  if (message.author.bot || !message.guild) return;
 
-  try {
-    await command.execute(interaction);
-  } catch (error) {
-    console.error(error);
-    await interaction.reply({ content: '❌ Une erreur est survenue lors de l\'exécution de la commande.', ephemeral: true });
+  // 1) Réponse au ping
+  if (message.mentions.has(client.user) && message.content.trim().length <= 30) {
+    return message.reply({
+      content: `👋 Mon préfixe est \`${config.prefix}\`. Tapez \`${config.prefix}help\` pour voir les commandes disponibles.`,
+    }).catch(() => {});
+  }
+
+  // 2) Commande préfixe +help
+  if (message.content.trim() === `${config.prefix}help`) {
+    return message.reply({
+      content: [
+        `**Commandes disponibles** (préfixe \`${config.prefix}\`) :`,
+        `• \`${config.prefix}suggest <message>\` — Proposer une idée`,
+        `• \`${config.prefix}help\` — Afficher ce message`,
+        '',
+        `**Commandes slash** : \`/mybots\`, \`/changelog\`, \`/price\`, \`/buybot\`, \`/renewbot\`, \`/changetoken\`, \`/recup\`, \`/zebry\``,
+      ].join('\n'),
+    }).catch(() => {});
+  }
+
+  // 3) Commande préfixe +suggest
+  if (message.content.startsWith(`${config.prefix}suggest `)) {
+    return handleSuggestion(message);
   }
 });
 
-// Connexion
-client.once('ready', () => {
-  console.log(`✅ Zebry White est en ligne en tant que ${client.user.tag} !`);
+/* ─────────── Interactions : slash + boutons ─────────── */
+client.on(Events.InteractionCreate, async (interaction) => {
+  try {
+    if (interaction.isChatInputCommand()) {
+      const command = client.commands.get(interaction.commandName);
+      if (!command) return;
+      return await command.execute(interaction);
+    }
+
+    if (interaction.isButton()) {
+      const [scope, ...rest] = interaction.customId.split(':');
+      const payload = rest.join(':');
+      if (scope === 'suggest') return handleSuggestionButton(interaction, payload);
+      if (scope === 'vote') return handleSuggestionVote(interaction, payload);
+    }
+  } catch (err) {
+    console.error('[InteractionCreate]', err);
+    const reply = { content: '❌ Une erreur interne est survenue.', ephemeral: true };
+    if (interaction.replied || interaction.deferred) interaction.followUp(reply).catch(() => {});
+    else interaction.reply(reply).catch(() => {});
+  }
 });
 
-client.login(process.env.DISCORD_TOKEN);
+/* ─────────── Garde-fous ─────────── */
+process.on('unhandledRejection', (r) => console.error('[unhandledRejection]', r));
+process.on('uncaughtException', (e) => console.error('[uncaughtException]', e));
