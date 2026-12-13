@@ -1,14 +1,32 @@
+const db = require('../database');
+
 module.exports = {
   data: {
     name: 'mybots',
     description: 'Affiche les bots auxquels vous avez accès via Zebry White',
-    integration_types: [0, 1], // 0 = Guild, 1 = User Install
-    contexts: [0, 1, 2],       // 0 = Serveur, 1 = DM, 2 = DM de groupe
+    integration_types: [0, 1],
+    contexts: [0, 1, 2],
   },
   async execute(interaction) {
-    await interaction.reply({
-      content: '🤖 **Zebry White** : Voici la liste de vos bots (simulée) :\n\n• Bot 1 : [Lien d\'invitation](https://discord.com)\n• Bot 2 : [Lien d\'invitation](https://discord.com)',
-      ephemeral: true
+    const bots = db
+      .prepare('SELECT * FROM bots WHERE owner_id = ?')
+      .all(interaction.user.id);
+
+    if (bots.length === 0) {
+      return interaction.reply({
+        content:
+          '🤖 **Zebry White** : Vous n\'avez aucun bot pour le moment. Utilisez `/buybot` pour en créer un !',
+        ephemeral: true,
+      });
+    }
+
+    let message = '🤖 **Zebry White** : Voici la liste de vos bots :\n\n';
+    bots.forEach((bot, index) => {
+      message += `**${index + 1}. ${bot.id}**\n`;
+      message += `Statut : ${bot.status === 'active' ? '✅ Actif' : '❌ Inactif'}\n`;
+      message += `Lien d'invitation : [Cliquez ici](https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot)\n\n`;
     });
+
+    await interaction.reply({ content: message, ephemeral: true });
   },
 };
